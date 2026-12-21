@@ -1,0 +1,49 @@
+{
+  "title": "Settings Refresh (com.kavanjoshi.SettingsRefresh)",
+  "description": "Preferences for Settings Refresh. Paste into Jamf Pro: Configuration Profiles > Application & Custom Settings > Jamf Repository / External Applications > Custom Schema, preference domain com.kavanjoshi.SettingsRefresh.",
+  "properties": {
+    "AutoRefreshOnProfileChange": {
+      "title": "Refresh when profiles change",
+      "description": "Refresh System Settings automatically when a configuration profile is installed or removed. Only acts when System Settings is already open.",
+      "type": "boolean",
+      "default": true
+    },
+    "ReopenSamePane": {
+      "title": "Reopen on the same pane",
+      "description": "After refreshing, return to the page the user was on.",
+      "type": "boolean",
+      "default": true
+    },
+    "DeepRefresh": {
+      "title": "Deep refresh",
+      "description": "Also restart the System Settings pane extensions on every refresh.",
+      "type": "boolean",
+      "default": false
+    },
+    "HotKeyEnabled": {
+      "title": "Enable the Control-Option-Command-R shortcut",
+      "type": "boolean",
+      "default": true
+    },
+    "ShowMenuBarIcon": {
+      "title": "Show the menu bar icon",
+      "description": "Off runs the app headless: shortcut, auto-refresh and the settings-refresh CLI still work.",
+      "type": "boolean",
+      "default": true
+    },
+    "FavouritePanes": {
+      "title": "Favourite panes",
+      "description": "Pane IDs shown as quick buttons, e.g. com.apple.Profiles-Settings.extension.",
+      "type": "array",
+      "items": { "type": "string" },
+      "default": [
+        "com.apple.Profiles-Settings.extension",
+        "com.apple.settings.PrivacySecurity.extension",
+        "com.apple.Software-Update-Settings.extension",
+        "com.apple.LoginItems-Settings.extension",
+        "com.apple.Network-Settings.extension",
+        "com.apple.Users-Groups-Settings.extension"
+      ]
+    }
+  }
+}

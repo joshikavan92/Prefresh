@@ -1,0 +1,9 @@
+#!/bin/zsh
+# Stop the running copy so the new version replaces it cleanly.
+user=$(stat -f%Su /dev/console)
+if [[ -n $user && $user != root && $user != loginwindow ]]; then
+  uid=$(id -u "$user")
+  launchctl bootout "gui/$uid/com.kavanjoshi.SettingsRefresh" 2>/dev/null
+fi
+pkill -x SettingsRefresh 2>/dev/null
+exit 0

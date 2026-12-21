@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>PayloadContent</key>
+	<array>
+		<dict>
+			<key>AutoRefreshOnProfileChange</key>
+			<true/>
+			<key>DeepRefresh</key>
+			<false/>
+			<key>HotKeyEnabled</key>
+			<true/>
+			<key>PayloadDisplayName</key>
+			<string>Settings Refresh preferences</string>
+			<key>PayloadIdentifier</key>
+			<string>com.kavanjoshi.SettingsRefresh.prefs</string>
+			<key>PayloadType</key>
+			<string>com.kavanjoshi.SettingsRefresh</string>
+			<key>PayloadUUID</key>
+			<string>1BB7BFD0-A7C4-4043-9854-244B7D33DB7A</string>
+			<key>PayloadVersion</key>
+			<integer>1</integer>
+			<key>ReopenSamePane</key>
+			<true/>
+			<key>ShowMenuBarIcon</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>PayloadDisplayName</key>
+			<string>Settings Refresh: Automation of System Settings</string>
+			<key>PayloadIdentifier</key>
+			<string>com.kavanjoshi.SettingsRefresh.pppc</string>
+			<key>PayloadType</key>
+			<string>com.apple.TCC.configuration-profile-policy</string>
+			<key>PayloadUUID</key>
+			<string>66105DE1-FC27-408D-84CA-C0A286789C76</string>
+			<key>PayloadVersion</key>
+			<integer>1</integer>
+			<key>Services</key>
+			<dict>
+				<key>AppleEvents</key>
+				<array>
+					<dict>
+						<key>AEReceiverCodeRequirement</key>
+						<string>identifier "com.apple.systempreferences" and anchor apple</string>
+						<key>AEReceiverIdentifier</key>
+						<string>com.apple.systempreferences</string>
+						<key>AEReceiverIdentifierType</key>
+						<string>bundleID</string>
+						<key>Allowed</key>
+						<true/>
+						<key>CodeRequirement</key>
+						<string>identifier "com.kavanjoshi.SettingsRefresh" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] /* exists */ and certificate leaf[field.1.2.840.113635.100.6.1.13] /* exists */ and certificate leaf[subject.OU] = L9GM633593</string>
+						<key>Comment</key>
+						<string>Lets Settings Refresh read which pane is open so it can reopen it</string>
+						<key>Identifier</key>
+						<string>com.kavanjoshi.SettingsRefresh</string>
+						<key>IdentifierType</key>
+						<string>bundleID</string>
+						<key>StaticCode</key>
+						<false/>
+					</dict>
+				</array>
+			</dict>
+		</dict>
+		<dict>
+			<key>PayloadDisplayName</key>
+			<string>Settings Refresh: managed login item</string>
+			<key>PayloadIdentifier</key>
+			<string>com.kavanjoshi.SettingsRefresh.loginitem</string>
+			<key>PayloadType</key>
+			<string>com.apple.servicemanagement</string>
+			<key>PayloadUUID</key>
+			<string>91CC8046-BE22-47D1-AF2F-B98EF56DA846</string>
+			<key>PayloadVersion</key>
+			<integer>1</integer>
+			<key>Rules</key>
+			<array>
+				<dict>
+					<key>Comment</key>
+					<string>Settings Refresh (Kavankumar Joshi)</string>
+					<key>RuleType</key>
+					<string>TeamIdentifier</string>
+					<key>RuleValue</key>
+					<string>L9GM633593</string>
+				</dict>
+			</array>
+		</dict>
+	</array>
+	<key>PayloadDescription</key>
+	<string>Preferences, Automation pre-approval and managed login item for Settings Refresh.</string>
+	<key>PayloadDisplayName</key>
+	<string>Settings Refresh</string>
+	<key>PayloadIdentifier</key>
+	<string>com.kavanjoshi.SettingsRefresh.profile</string>
+	<key>PayloadOrganization</key>
+	<string>Settings Refresh</string>
+	<key>PayloadScope</key>
+	<string>System</string>
+	<key>PayloadType</key>
+	<string>Configuration</string>
+	<key>PayloadUUID</key>
+	<string>FFB7ED4E-04C4-4054-82E6-13F8EC3828CB</string>
+	<key>PayloadVersion</key>
+	<integer>1</integer>
+</dict>
+</plist>

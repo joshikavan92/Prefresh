@@ -1,0 +1,70 @@
+#!/bin/zsh
+# settings-refresh: refresh System Settings via Settings Refresh.app.
+# Safe to run as root (Jamf policy, script, MDM command): it acts in the logged-in user's session.
+setopt err_return no_unset
+
+usage() {
+  cat <<USAGE
+Usage: settings-refresh [--pane <pane id>] [--deep] [--if-open | --always]
+
+  (no options)     Refresh System Settings, reopening the same pane.
+                   As root this defaults to --if-open, so users never get Settings popped open.
+  --pane <id>      Quit Settings and open it fresh on this pane, e.g.
+                   com.apple.Profiles-Settings.extension (Device Management)
+  --deep           Also restart the Settings pane extensions.
+  --if-open        Only refresh when System Settings is already open.
+  --always         Refresh even when Settings is closed (opens it).
+USAGE
+}
+
+pane="" deep="" mode=""
+while (( $# )); do
+  case $1 in
+    --pane) [[ $# -ge 2 ]] || { usage >&2; exit 64 }; pane=$2; shift 2 ;;
+    --deep) deep=1; shift ;;
+    --if-open) mode=ifopen; shift ;;
+    --always) mode=always; shift ;;
+    -h|--help) usage; exit 0 ;;
+    *) echo "settings-refresh: unknown option $1" >&2; usage >&2; exit 64 ;;
+  esac
+done
+
+query=()
+if [[ -n $pane ]]; then
+  url="settingsrefresh://open/$pane"
+  mode=always
+else
+  url="settingsrefresh://refresh"
+  [[ -z $mode ]] && { (( EUID == 0 )) && mode=ifopen || mode=always }
+  [[ $mode == ifopen ]] && query+=(ifRunning=1)
+fi
+[[ -n $deep ]] && query+=(deep=1)
+(( ${#query} )) && url+="?${(j:&:)query}"
+
+if [[ ! -d "/Applications/Settings Refresh.app" ]]; then
+  echo "settings-refresh: Settings Refresh.app is not installed in /Applications" >&2
+  exit 69
+fi
+
+if (( EUID == 0 )); then
+  user=$(stat -f%Su /dev/console)
+  if [[ -z $user || $user == root || $user == loginwindow || $user == _mbsetupuser ]]; then
+    echo "No user logged in; nothing to refresh."
+    exit 0
+  fi
+  uid=$(id -u "$user")
+else
+  user=$USER uid=$UID
+fi
+
+if [[ $mode == ifopen ]] && ! pgrep -u "$uid" -x "System Settings" >/dev/null; then
+  echo "System Settings is not open for $user; nothing to do."
+  exit 0
+fi
+
+if (( EUID == 0 )); then
+  launchctl asuser "$uid" sudo -u "$user" /usr/bin/open -g "$url"
+else
+  /usr/bin/open -g "$url"
+fi
+echo "Refresh requested for $user: $url"

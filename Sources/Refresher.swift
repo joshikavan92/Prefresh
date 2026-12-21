@@ -12,20 +12,31 @@ final class Refresher: ObservableObject {
         let executable: String?
     }
 
-    enum Phase: Equatable { case idle, quitting, relaunching, done(String), failed(String) }
+    /// One refresh request, from the UI, hotkey, URL/CLI or the profile watcher.
+    struct Request {
+        var pane: String? = nil       // open this pane instead of the current one
+        var ifRunning = false         // do nothing when Settings is closed
+        var deep: Bool? = nil         // override the DeepRefresh preference
+        var reason = "manual"
+    }
+
+    enum Phase: Equatable { case idle, quitting, relaunching, done(String), skipped(String), failed(String) }
 
     @Published private(set) var phase: Phase = .idle
     @Published private(set) var lastRefresh: Date?
+    @Published private(set) var lastAutoRefresh: Date?
     @Published private(set) var panes: [Pane] = []
 
-    @Published var reopenSamePane: Bool { didSet { defaults.set(reopenSamePane, forKey: "reopenSamePane") } }
-    @Published var hardRefresh: Bool { didSet { defaults.set(hardRefresh, forKey: "hardRefresh") } }
+    @Published var reopenSamePane = Pref.reopenSamePane.bool { didSet { Pref.reopenSamePane.set(reopenSamePane) } }
+    @Published var deepRefresh = Pref.deepRefresh.bool { didSet { Pref.deepRefresh.set(deepRefresh) } }
+    @Published var autoRefresh = Pref.autoRefreshOnProfileChange.bool {
+        didSet { Pref.autoRefreshOnProfileChange.set(autoRefresh) }
+    }
 
-    private let defaults = UserDefaults.standard
     private var byName: [String: Pane] = [:]
+    private var watcher: ProfileWatcher?
 
-    /// Shortcuts shown in the popover. Profiles first: the usual reason to refresh.
-    static let favouriteIDs = [
+    static let defaultFavouriteIDs = [
         "com.apple.Profiles-Settings.extension",
         "com.apple.settings.PrivacySecurity.extension",
         "com.apple.Software-Update-Settings.extension",
@@ -35,23 +46,37 @@ final class Refresher: ObservableObject {
     ]
 
     init() {
-        defaults.register(defaults: ["reopenSamePane": true, "hardRefresh": false])
-        reopenSamePane = defaults.bool(forKey: "reopenSamePane")
-        hardRefresh = defaults.bool(forKey: "hardRefresh")
         loadCatalog()
+        watcher = ProfileWatcher { [weak self] source in
+            Task { @MainActor in self?.profilesChanged(source) }
+        }
+        // Pick up profile-pushed preference changes while running.
+        NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil,
+                                               queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.syncFromDefaults() }
+        }
     }
 
     var isBusy: Bool { phase == .quitting || phase == .relaunching }
     var isSettingsRunning: Bool { !runningSettings().isEmpty }
-    var favourites: [Pane] { Self.favouriteIDs.compactMap { id in panes.first { $0.id == id } } }
+
+    var favourites: [Pane] {
+        let ids = UserDefaults.standard.stringArray(forKey: Pref.favouritePanes.rawValue) ?? Self.defaultFavouriteIDs
+        return ids.compactMap { id in panes.first { $0.id == id } }
+    }
+
+    private func syncFromDefaults() {
+        if reopenSamePane != Pref.reopenSamePane.bool { reopenSamePane = Pref.reopenSamePane.bool }
+        if deepRefresh != Pref.deepRefresh.bool { deepRefresh = Pref.deepRefresh.bool }
+        if autoRefresh != Pref.autoRefreshOnProfileChange.bool { autoRefresh = Pref.autoRefreshOnProfileChange.bool }
+    }
 
     // MARK: Catalog
 
     /// Reads every Settings pane extension so a window title can be mapped back to a pane ID.
     private func loadCatalog() {
         var found: [Pane] = []
-        let dirs = ["/System/Library/ExtensionKit/Extensions", "/Library/ExtensionKit/Extensions"]
-        for dir in dirs {
+        for dir in ["/System/Library/ExtensionKit/Extensions", "/Library/ExtensionKit/Extensions"] {
             let urls = (try? FileManager.default.contentsOfDirectory(
                 at: URL(fileURLWithPath: dir), includingPropertiesForKeys: nil)) ?? []
             for url in urls where url.pathExtension == "appex" {
@@ -67,6 +92,7 @@ final class Refresher: ObservableObject {
         }
         panes = found.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         byName = Dictionary(found.map { (Self.normalise($0.name), $0) }, uniquingKeysWith: { a, _ in a })
+        log.info("Loaded \(found.count) Settings panes")
     }
 
     /// Extensions whose bundle name differs from the title System Settings shows.
@@ -76,51 +102,69 @@ final class Refresher: ObservableObject {
     ]
 
     private static func normalise(_ s: String) -> String {
-        s.replacingOccurrences(of: "\u{2011}", with: "-").lowercased()
-            .trimmingCharacters(in: .whitespaces)
+        s.replacingOccurrences(of: "\u{2011}", with: "-").lowercased().trimmingCharacters(in: .whitespaces)
+    }
+
+    // MARK: Entry points
+
+    func refresh() { run(Request()) }
+    func open(_ pane: Pane) { run(Request(pane: pane.id)) }
+
+    func run(_ request: Request) {
+        guard !isBusy else { return }
+        Task { await perform(request) }
+    }
+
+    private func profilesChanged(_ source: String) {
+        guard autoRefresh else { return }
+        if let last = lastRefresh, Date().timeIntervalSince(last) < 5 { return } // just refreshed
+        guard isSettingsRunning else {
+            log.info("Profiles changed; System Settings closed, nothing to do")
+            return
+        }
+        lastAutoRefresh = Date()
+        run(Request(ifRunning: true, reason: "profile change (\(source))"))
     }
 
     // MARK: Refresh
 
-    func refresh() {
-        guard !isBusy else { return }
-        Task { await performRefresh(target: nil) }
-    }
+    private func perform(_ req: Request) async {
+        if req.ifRunning && !isSettingsRunning {
+            log.info("Skipped refresh (\(req.reason, privacy: .public)): System Settings not open")
+            await show(.skipped("System Settings is closed"))
+            return
+        }
+        let deep = req.deep ?? deepRefresh
+        var paneID = req.pane
+        var paneName = req.pane.flatMap { id in panes.first { $0.id == id }?.name }
 
-    /// Quits Settings (if open) and lands on the given pane.
-    func open(_ pane: Pane) {
-        guard !isBusy else { return }
-        Task { await performRefresh(target: pane.id) }
-    }
-
-    private func performRefresh(target: String?) async {
-        var paneID = target
-        var paneName = target.flatMap { id in panes.first { $0.id == id }?.name }
-
-        if paneID == nil, reopenSamePane, let title = currentWindowTitle() {
-            if let pane = byName[Self.normalise(title)] {
-                paneID = pane.id
-                paneName = pane.name
-            }
+        if paneID == nil, reopenSamePane, let title = currentWindowTitle(),
+           let pane = byName[Self.normalise(title)] {
+            paneID = pane.id
+            paneName = pane.name
         }
 
         phase = .quitting
         let quit = await quitSettings()
-        if hardRefresh { killPaneExtensions() }
+        if deep { killPaneExtensions() }
         guard quit else {
-            phase = .failed("System Settings would not quit")
+            log.error("System Settings would not quit")
+            await show(.failed("System Settings would not quit"))
             return
         }
 
         phase = .relaunching
-        try? await Task.sleep(for: .milliseconds(hardRefresh ? 600 : 250))
+        try? await Task.sleep(for: .milliseconds(deep ? 600 : 250))
         let ok = launch(paneID: paneID)
         lastRefresh = Date()
-        phase = ok ? .done(paneName ?? "System Settings") : .failed("Could not relaunch System Settings")
+        log.info("Refreshed (\(req.reason, privacy: .public)) deep=\(deep) pane=\(paneID ?? "-", privacy: .public) ok=\(ok)")
+        await show(ok ? .done(paneName ?? "System Settings") : .failed("Could not relaunch System Settings"))
+    }
 
+    private func show(_ p: Phase) async {
+        phase = p
         try? await Task.sleep(for: .seconds(3))
-        if case .done = phase { phase = .idle }
-        if case .failed = phase { phase = .idle }
+        if phase == p { phase = .idle }
     }
 
     private func runningSettings() -> [NSRunningApplication] {
@@ -128,12 +172,13 @@ final class Refresher: ObservableObject {
     }
 
     /// Title of the front Settings window, e.g. "Device Management". Never launches Settings.
+    /// (On macOS 27 the scripting `current pane` property is broken; the window name works.)
     private func currentWindowTitle() -> String? {
         guard isSettingsRunning else { return nil }
         let src = "tell application id \"\(Self.settingsBundleID)\" to get name of window 1"
         var err: NSDictionary?
         let result = NSAppleScript(source: src)?.executeAndReturnError(&err)
-        if let err { NSLog("SettingsRefresh: window title unavailable: \(err)") }
+        if let err { log.notice("Window title unavailable: \(err.description, privacy: .public)") }
         return result?.stringValue
     }
 
@@ -165,11 +210,13 @@ final class Refresher: ObservableObject {
         guard (try? ps.run()) != nil else { return }
         let out = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
         ps.waitUntilExit()
+        var killed = 0
         for line in out.split(separator: "\n") {
             let parts = line.trimmingCharacters(in: .whitespaces).split(separator: " ", maxSplits: 1)
             guard parts.count == 2, let pid = pid_t(parts[0]), paths.contains(String(parts[1])) else { continue }
-            kill(pid, SIGTERM)
+            if kill(pid, SIGTERM) == 0 { killed += 1 }
         }
+        log.info("Deep refresh stopped \(killed) pane extension(s)")
     }
 
     private func launch(paneID: String?) -> Bool {
