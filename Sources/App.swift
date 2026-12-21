@@ -4,7 +4,7 @@ import Carbon.HIToolbox
 import ServiceManagement
 
 @main
-struct SettingsRefreshApp: App {
+struct PrefreshApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @AppStorage(Pref.showMenuBarIcon.rawValue) private var showIcon = true
 
@@ -82,11 +82,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return false
     }
 
-    /// settingsrefresh://refresh[?ifRunning=1&deep=1]
-    /// settingsrefresh://open/<pane id>[?deep=1]
+    /// prefresh://refresh[?ifRunning=1&deep=1]
+    /// prefresh://open/<pane id>[?deep=1]
     @objc private func handleURL(_ event: NSAppleEventDescriptor, reply: NSAppleEventDescriptor) {
         guard let str = event.paramDescriptor(forKeyword: keyDirectObject)?.stringValue,
-              let url = URL(string: str), url.scheme == "settingsrefresh" else { return }
+              let url = URL(string: str), url.scheme == "prefresh" else { return }
         let query = Dictionary((URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? [])
             .map { ($0.name.lowercased(), $0.value ?? "1") }, uniquingKeysWith: { a, _ in a })
         func flag(_ k: String) -> Bool? { query[k].map { ["1", "true", "yes"].contains($0.lowercased()) } }
@@ -105,7 +105,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 struct MenuBarIcon: View {
     @EnvironmentObject var refresher: Refresher
     var body: some View {
-        Image(systemName: refresher.isBusy ? "arrow.triangle.2.circlepath" : "gearshape.arrow.triangle.2.circlepath")
+        Image(nsImage: refresher.isBusy ? Self.busy : Self.glyph)
+    }
+
+    /// The app icon's mark (IconArt) as an 18pt template image, so menu bar and icon match.
+    static let glyph = render(dimmed: false)
+    static let busy = render(dimmed: true)
+
+    private static func render(dimmed: Bool) -> NSImage {
+        let img = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { rect in
+            guard let ctx = NSGraphicsContext.current?.cgContext else { return false }
+            ctx.scaleBy(x: rect.width / 1024, y: rect.height / 1024)
+            ctx.setFillColor(NSColor.black.withAlphaComponent(dimmed ? 0.45 : 1).cgColor)
+            ctx.addPath(IconArt.glyphRing()); ctx.fillPath()
+            ctx.addPath(IconArt.glyphGear()); ctx.fillPath(using: .evenOdd)
+            return true
+        }
+        img.isTemplate = true
+        img.accessibilityDescription = "Prefresh"
+        return img
     }
 }
 
@@ -116,11 +134,13 @@ struct PopoverView: View {
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var spin = 0.0
     @State private var tick = Date()
+    @State private var editingFavourites = CommandLine.arguments.contains("--editing")
+    @State private var dropTarget: String?
     private let timer = Timer.publish(every: 2, on: .main, in: .common).autoconnect()
 
     /// Installed by the pkg: starts the app at login for every user.
     private static let systemAgentInstalled = FileManager.default.fileExists(
-        atPath: "/Library/LaunchAgents/com.kavanjoshi.SettingsRefresh.plist")
+        atPath: "/Library/LaunchAgents/com.kavanjoshi.Prefresh.plist")
 
     private var anyManaged: Bool { Pref.allCases.contains { $0.isManaged } }
 
@@ -147,7 +167,7 @@ struct PopoverView: View {
                 .resizable()
                 .frame(width: 38, height: 38)
             VStack(alignment: .leading, spacing: 1) {
-                Text("Settings Refresh").font(.headline)
+                Text("Prefresh").font(.headline)
                 HStack(spacing: 5) {
                     Circle().fill(running ? Color.green : Color.secondary.opacity(0.5))
                         .frame(width: 6, height: 6)
@@ -273,11 +293,46 @@ struct PopoverView: View {
 
     private var shortcuts: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Open fresh").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            HStack {
+                Text("Favourites").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                Spacer()
+                if refresher.canEditFavourites {
+                    Button(editingFavourites ? "Done" : "Edit") {
+                        withAnimation(.snappy(duration: 0.25)) { editingFavourites.toggle() }
+                    }
+                    .buttonStyle(.borderless)
+                    .font(.caption.weight(.medium))
+                } else {
+                    Label("Set by your organisation", systemImage: "lock.fill")
+                        .font(.caption2).foregroundStyle(.secondary)
+                }
+            }
+            if editingFavourites { favouritesEditor } else { favouritesGrid }
+        }
+    }
+
+    private var favouritesGrid: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if refresher.favourites.isEmpty {
+                Text("No favourites. Click Edit to add panes.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)], spacing: 6) {
                 ForEach(refresher.favourites) { pane in
-                    PaneButton(pane: pane, symbol: Self.symbols[pane.id] ?? "gearshape") { refresher.open(pane) }
+                    PaneButton(pane: pane, symbol: Self.symbol(for: pane.id),
+                               isDropTarget: dropTarget == pane.id) { refresher.open(pane) }
                         .disabled(refresher.isBusy)
+                        .contextMenu {
+                            Button("Open Fresh") { refresher.open(pane) }
+                            if refresher.canEditFavourites {
+                                Divider()
+                                Button("Remove from Favourites") { refresher.removeFavourite(pane) }
+                            }
+                        }
+                        .modifier(ReorderDrag(enabled: refresher.canEditFavourites, id: pane.id,
+                                              target: $dropTarget) { dragged in
+                            withAnimation(.snappy(duration: 0.25)) { refresher.moveFavourite(dragged, before: pane.id) }
+                        })
                 }
             }
             Menu {
@@ -293,6 +348,55 @@ struct PopoverView: View {
         }
     }
 
+    private var favouritesEditor: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            List {
+                ForEach(refresher.favourites) { pane in
+                    HStack(spacing: 8) {
+                        Image(systemName: "line.3.horizontal").foregroundStyle(.tertiary)
+                        Image(systemName: Self.symbol(for: pane.id))
+                            .frame(width: 16).foregroundStyle(Color.accentColor)
+                        Text(pane.name).lineLimit(1)
+                        Spacer()
+                        Button { withAnimation { refresher.removeFavourite(pane) } } label: {
+                            Image(systemName: "minus.circle.fill").foregroundStyle(.red)
+                        }
+                        .buttonStyle(.plain)
+                        .help("Remove \(pane.name)")
+                    }
+                    .font(.callout)
+                    .padding(.vertical, 2)
+                }
+                .onMove { refresher.moveFavourites(from: $0, to: $1) }
+            }
+            .listStyle(.bordered(alternatesRowBackgrounds: false))
+            .frame(height: min(CGFloat(max(refresher.favourites.count, 1)) * 27.5 + 6, 260))
+
+            HStack {
+                Menu {
+                    ForEach(refresher.nonFavourites) { pane in
+                        Button { withAnimation { refresher.addFavourite(pane) } } label: {
+                            Label(pane.name, systemImage: Self.symbol(for: pane.id))
+                        }
+                    }
+                } label: {
+                    Label("Add pane", systemImage: "plus.circle")
+                }
+                .menuStyle(.borderlessButton)
+                .fixedSize()
+                .disabled(refresher.favouriteIDs.count >= Refresher.maxFavourites)
+                Spacer()
+                Button("Reset to defaults") { withAnimation { refresher.resetFavourites() } }
+                    .buttonStyle(.borderless)
+            }
+            .font(.callout)
+            Text("Drag to reorder. Up to \(Refresher.maxFavourites) panes.")
+                .font(.caption2).foregroundStyle(.tertiary)
+        }
+    }
+
+    static func symbol(for id: String) -> String { symbols[id] ?? "gearshape" }
+
     private static let symbols = [
         "com.apple.Profiles-Settings.extension": "checkmark.shield",
         "com.apple.settings.PrivacySecurity.extension": "hand.raised",
@@ -306,6 +410,35 @@ struct PopoverView: View {
         "com.apple.wifi-settings-extension": "wifi",
         "com.apple.Desktop-Settings.extension": "dock.rectangle",
         "com.apple.Touch-ID-Settings.extension": "touchid",
+        "com.apple.BluetoothSettings": "dot.radiowaves.left.and.right",
+        "com.apple.NetworkExtensionSettingsUI.NESettingsUIExtension": "network.badge.shield.half.filled",
+        "com.apple.Battery-Settings.extension": "battery.100",
+        "com.apple.Accessibility-Settings.extension": "accessibility",
+        "com.apple.Appearance-Settings.extension": "circle.lefthalf.filled",
+        "com.apple.Displays-Settings.extension": "display",
+        "com.apple.Notifications-Settings.extension": "bell.badge",
+        "com.apple.Sound-Settings.extension": "speaker.wave.2",
+        "com.apple.Focus-Settings.extension": "moon",
+        "com.apple.Screen-Time-Settings.extension": "hourglass",
+        "com.apple.Lock-Screen-Settings.extension": "lock",
+        "com.apple.Keyboard-Settings.extension": "keyboard",
+        "com.apple.Mouse-Settings.extension": "computermouse",
+        "com.apple.Trackpad-Settings.extension": "rectangle.and.hand.point.up.left",
+        "com.apple.Print-Scan-Settings.extension": "printer",
+        "com.apple.Date-Time-Settings.extension": "clock",
+        "com.apple.Localization-Settings.extension": "globe",
+        "com.apple.Startup-Disk-Settings.extension": "internaldrive",
+        "com.apple.Time-Machine-Settings.extension": "clock.arrow.circlepath",
+        "com.apple.Transfer-Reset-Settings.extension": "arrow.counterclockwise",
+        "com.apple.settings.Storage": "externaldrive",
+        "com.apple.Spotlight-Settings.extension": "magnifyingglass",
+        "com.apple.Siri-Settings.extension": "mic",
+        "com.apple.Wallpaper-Settings.extension": "photo",
+        "com.apple.ControlCenter-Settings.extension": "menubar.rectangle",
+        "com.apple.Internet-Accounts-Settings.extension": "at",
+        "com.apple.systempreferences.AppleIDSettings": "person.crop.circle",
+        "com.apple.AirDrop-Handoff-Settings.extension": "airplayaudio",
+        "com.apple.Coverage-Settings.extension": "applelogo",
     ]
 
     // MARK: Footer
@@ -331,6 +464,7 @@ struct PopoverView: View {
 struct PaneButton: View {
     let pane: Refresher.Pane
     let symbol: String
+    var isDropTarget = false
     let action: () -> Void
     @State private var hover = false
 
@@ -347,11 +481,38 @@ struct PaneButton: View {
             .padding(.horizontal, 8)
             .padding(.vertical, 6)
             .background(RoundedRectangle(cornerRadius: 7, style: .continuous)
-                .fill(Color.primary.opacity(hover ? 0.1 : 0.05)))
+                .fill(isDropTarget ? Color.accentColor.opacity(0.18) : Color.primary.opacity(hover ? 0.1 : 0.05)))
+            .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous)
+                .strokeBorder(Color.accentColor.opacity(isDropTarget ? 0.8 : 0), lineWidth: 1.5))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .onHover { hover = $0 }
         .help("Quit System Settings and reopen on \(pane.name)")
+    }
+}
+
+/// Drag a favourite button onto another to move it there.
+struct ReorderDrag: ViewModifier {
+    let enabled: Bool
+    let id: String
+    @Binding var target: String?
+    let onDrop: (String) -> Void
+
+    func body(content: Content) -> some View {
+        if enabled {
+            content
+                .draggable(id)
+                .dropDestination(for: String.self) { items, _ in
+                    target = nil
+                    guard let dragged = items.first else { return false }
+                    onDrop(dragged)
+                    return true
+                } isTargeted: { over in
+                    if over { target = id } else if target == id { target = nil }
+                }
+        } else {
+            content
+        }
     }
 }

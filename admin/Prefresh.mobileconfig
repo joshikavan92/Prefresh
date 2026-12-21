@@ -12,11 +12,11 @@
 			<key>HotKeyEnabled</key>
 			<true/>
 			<key>PayloadDisplayName</key>
-			<string>Settings Refresh preferences</string>
+			<string>Prefresh preferences</string>
 			<key>PayloadIdentifier</key>
-			<string>com.kavanjoshi.SettingsRefresh.prefs</string>
+			<string>com.kavanjoshi.Prefresh.prefs</string>
 			<key>PayloadType</key>
-			<string>com.kavanjoshi.SettingsRefresh</string>
+			<string>com.kavanjoshi.Prefresh</string>
 			<key>PayloadUUID</key>
 			<string>1BB7BFD0-A7C4-4043-9854-244B7D33DB7A</string>
 			<key>PayloadVersion</key>
@@ -28,9 +28,9 @@
 		</dict>
 		<dict>
 			<key>PayloadDisplayName</key>
-			<string>Settings Refresh: Automation of System Settings</string>
+			<string>Prefresh: Automation of System Settings</string>
 			<key>PayloadIdentifier</key>
-			<string>com.kavanjoshi.SettingsRefresh.pppc</string>
+			<string>com.kavanjoshi.Prefresh.pppc</string>
 			<key>PayloadType</key>
 			<string>com.apple.TCC.configuration-profile-policy</string>
 			<key>PayloadUUID</key>
@@ -51,11 +51,11 @@
 						<key>Allowed</key>
 						<true/>
 						<key>CodeRequirement</key>
-						<string>identifier "com.kavanjoshi.SettingsRefresh" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] /* exists */ and certificate leaf[field.1.2.840.113635.100.6.1.13] /* exists */ and certificate leaf[subject.OU] = L9GM633593</string>
+						<string>identifier "com.kavanjoshi.Prefresh" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] /* exists */ and certificate leaf[field.1.2.840.113635.100.6.1.13] /* exists */ and certificate leaf[subject.OU] = L9GM633593</string>
 						<key>Comment</key>
-						<string>Lets Settings Refresh read which pane is open so it can reopen it</string>
+						<string>Lets Prefresh read which pane is open so it can reopen it</string>
 						<key>Identifier</key>
-						<string>com.kavanjoshi.SettingsRefresh</string>
+						<string>com.kavanjoshi.Prefresh</string>
 						<key>IdentifierType</key>
 						<string>bundleID</string>
 						<key>StaticCode</key>
@@ -66,9 +66,9 @@
 		</dict>
 		<dict>
 			<key>PayloadDisplayName</key>
-			<string>Settings Refresh: managed login item</string>
+			<string>Prefresh: managed login item</string>
 			<key>PayloadIdentifier</key>
-			<string>com.kavanjoshi.SettingsRefresh.loginitem</string>
+			<string>com.kavanjoshi.Prefresh.loginitem</string>
 			<key>PayloadType</key>
 			<string>com.apple.servicemanagement</string>
 			<key>PayloadUUID</key>
@@ -79,7 +79,7 @@
 			<array>
 				<dict>
 					<key>Comment</key>
-					<string>Settings Refresh (Kavankumar Joshi)</string>
+					<string>Prefresh (Kavankumar Joshi)</string>
 					<key>RuleType</key>
 					<string>TeamIdentifier</string>
 					<key>RuleValue</key>
@@ -89,13 +89,13 @@
 		</dict>
 	</array>
 	<key>PayloadDescription</key>
-	<string>Preferences, Automation pre-approval and managed login item for Settings Refresh.</string>
+	<string>Preferences, Automation pre-approval and managed login item for Prefresh.</string>
 	<key>PayloadDisplayName</key>
-	<string>Settings Refresh</string>
+	<string>Prefresh</string>
 	<key>PayloadIdentifier</key>
-	<string>com.kavanjoshi.SettingsRefresh.profile</string>
+	<string>com.kavanjoshi.Prefresh.profile</string>
 	<key>PayloadOrganization</key>
-	<string>Settings Refresh</string>
+	<string>Prefresh</string>
 	<key>PayloadScope</key>
 	<string>System</string>
 	<key>PayloadType</key>

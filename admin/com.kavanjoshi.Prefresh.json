@@ -1,6 +1,6 @@
 {
-  "title": "Settings Refresh (com.kavanjoshi.SettingsRefresh)",
-  "description": "Preferences for Settings Refresh. Paste into Jamf Pro: Configuration Profiles > Application & Custom Settings > Jamf Repository / External Applications > Custom Schema, preference domain com.kavanjoshi.SettingsRefresh.",
+  "title": "Prefresh (com.kavanjoshi.Prefresh)",
+  "description": "Preferences for Prefresh. Paste into Jamf Pro: Configuration Profiles > Application & Custom Settings > Jamf Repository / External Applications > Custom Schema, preference domain com.kavanjoshi.Prefresh.",
   "properties": {
     "AutoRefreshOnProfileChange": {
       "title": "Refresh when profiles change",
@@ -27,7 +27,7 @@
     },
     "ShowMenuBarIcon": {
       "title": "Show the menu bar icon",
-      "description": "Off runs the app headless: shortcut, auto-refresh and the settings-refresh CLI still work.",
+      "description": "Off runs the app headless: shortcut, auto-refresh and the prefresh CLI still work.",
       "type": "boolean",
       "default": true
     },

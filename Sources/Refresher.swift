@@ -60,15 +60,63 @@ final class Refresher: ObservableObject {
     var isBusy: Bool { phase == .quitting || phase == .relaunching }
     var isSettingsRunning: Bool { !runningSettings().isEmpty }
 
-    var favourites: [Pane] {
-        let ids = UserDefaults.standard.stringArray(forKey: Pref.favouritePanes.rawValue) ?? Self.defaultFavouriteIDs
-        return ids.compactMap { id in panes.first { $0.id == id } }
+    static let maxFavourites = 10
+
+    /// Ordered pane IDs for the quick buttons. Admins can set (and lock) FavouritePanes by MDM.
+    @Published private(set) var favouriteIDs: [String] = Refresher.storedFavouriteIDs()
+
+    private static func storedFavouriteIDs() -> [String] {
+        UserDefaults.standard.stringArray(forKey: Pref.favouritePanes.rawValue) ?? defaultFavouriteIDs
+    }
+
+    var favourites: [Pane] { favouriteIDs.compactMap { id in panes.first { $0.id == id } } }
+    var nonFavourites: [Pane] { panes.filter { !favouriteIDs.contains($0.id) } }
+    var canEditFavourites: Bool { !Pref.favouritePanes.isManaged }
+
+    func addFavourite(_ pane: Pane) {
+        guard canEditFavourites, !favouriteIDs.contains(pane.id), favouriteIDs.count < Self.maxFavourites else { return }
+        saveFavourites(favouriteIDs + [pane.id])
+    }
+
+    func removeFavourite(_ pane: Pane) {
+        guard canEditFavourites else { return }
+        saveFavourites(favouriteIDs.filter { $0 != pane.id })
+    }
+
+    func moveFavourites(from source: IndexSet, to destination: Int) {
+        guard canEditFavourites else { return }
+        // operate on visible (installed) panes only, so indexes match the list
+        var ids = favourites.map(\.id)
+        ids.move(fromOffsets: source, toOffset: destination)
+        saveFavourites(ids)
+    }
+
+    /// Move one favourite before another (drag and drop onto a button).
+    func moveFavourite(_ id: String, before target: String) {
+        guard canEditFavourites, id != target else { return }
+        var ids = favourites.map(\.id)
+        guard let from = ids.firstIndex(of: id), let to = ids.firstIndex(of: target) else { return }
+        ids.move(fromOffsets: [from], toOffset: to > from ? to + 1 : to)
+        saveFavourites(ids)
+    }
+
+    func resetFavourites() {
+        guard canEditFavourites else { return }
+        UserDefaults.standard.removeObject(forKey: Pref.favouritePanes.rawValue)
+        favouriteIDs = Self.storedFavouriteIDs()
+    }
+
+    private func saveFavourites(_ ids: [String]) {
+        favouriteIDs = ids
+        Pref.favouritePanes.set(ids)
     }
 
     private func syncFromDefaults() {
         if reopenSamePane != Pref.reopenSamePane.bool { reopenSamePane = Pref.reopenSamePane.bool }
         if deepRefresh != Pref.deepRefresh.bool { deepRefresh = Pref.deepRefresh.bool }
         if autoRefresh != Pref.autoRefreshOnProfileChange.bool { autoRefresh = Pref.autoRefreshOnProfileChange.bool }
+        let favs = Self.storedFavouriteIDs()
+        if favs != favouriteIDs { favouriteIDs = favs }
     }
 
     // MARK: Catalog

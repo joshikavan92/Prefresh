@@ -1,10 +1,10 @@
 import Foundation
 import os
 
-let log = Logger(subsystem: "com.kavanjoshi.SettingsRefresh", category: "app")
+let log = Logger(subsystem: "com.kavanjoshi.Prefresh", category: "app")
 
 /// Preference keys. All of them can be set (and locked) with a configuration profile
-/// for the domain com.kavanjoshi.SettingsRefresh; see admin/ in the repo.
+/// for the domain com.kavanjoshi.Prefresh; see admin/ in the repo.
 enum Pref: String, CaseIterable {
     case reopenSamePane = "ReopenSamePane"                 // Bool, default true
     case deepRefresh = "DeepRefresh"                       // Bool, default false
@@ -22,7 +22,21 @@ enum Pref: String, CaseIterable {
     ]
 
     /// Registered lazily on first access, so property initialisers anywhere see the defaults.
-    private static let registered: Void = UserDefaults.standard.register(defaults: defaults)
+    private static let registered: Void = {
+        migrateFromSettingsRefresh()
+        UserDefaults.standard.register(defaults: defaults)
+    }()
+
+    /// One-time copy of the user's choices from the pre-rename app (com.kavanjoshi.SettingsRefresh).
+    private static func migrateFromSettingsRefresh() {
+        let d = UserDefaults.standard
+        guard !d.bool(forKey: "MigratedFromSettingsRefresh"),
+              let old = UserDefaults(suiteName: "com.kavanjoshi.SettingsRefresh") else { return }
+        for key in Pref.allCases.map(\.rawValue) where d.object(forKey: key) == nil {
+            if let v = old.object(forKey: key) { d.set(v, forKey: key) }
+        }
+        d.set(true, forKey: "MigratedFromSettingsRefresh")
+    }
 
     var isManaged: Bool { UserDefaults.standard.objectIsForced(forKey: rawValue) }
     var bool: Bool { _ = Pref.registered; return UserDefaults.standard.bool(forKey: rawValue) }

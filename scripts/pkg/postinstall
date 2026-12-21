@@ -1,13 +1,13 @@
 #!/bin/zsh
 # CLI on PATH, then start the app for whoever is logged in (it starts at login for everyone after this).
-APP="/Applications/Settings Refresh.app"
-AGENT="/Library/LaunchAgents/com.kavanjoshi.SettingsRefresh.plist"
+APP="/Applications/Prefresh.app"
+AGENT="/Library/LaunchAgents/com.kavanjoshi.Prefresh.plist"
 mkdir -p /usr/local/bin
-ln -sf "$APP/Contents/Resources/settings-refresh" /usr/local/bin/settings-refresh
+ln -sf "$APP/Contents/Resources/prefresh" /usr/local/bin/prefresh
 chown root:wheel "$AGENT"; chmod 644 "$AGENT"
 user=$(stat -f%Su /dev/console)
 if [[ -n $user && $user != root && $user != loginwindow && $user != _mbsetupuser ]]; then
   uid=$(id -u "$user")
-  launchctl bootstrap "gui/$uid" "$AGENT" 2>/dev/null || launchctl kickstart -k "gui/$uid/com.kavanjoshi.SettingsRefresh"
+  launchctl bootstrap "gui/$uid" "$AGENT" 2>/dev/null || launchctl kickstart -k "gui/$uid/com.kavanjoshi.Prefresh"
 fi
 exit 0

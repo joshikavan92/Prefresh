@@ -2,10 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>CFBundleName</key><string>Settings Refresh</string>
-	<key>CFBundleDisplayName</key><string>Settings Refresh</string>
-	<key>CFBundleIdentifier</key><string>com.kavanjoshi.SettingsRefresh</string>
-	<key>CFBundleExecutable</key><string>SettingsRefresh</string>
+	<key>CFBundleName</key><string>Prefresh</string>
+	<key>CFBundleDisplayName</key><string>Prefresh</string>
+	<key>CFBundleIdentifier</key><string>com.kavanjoshi.Prefresh</string>
+	<key>CFBundleExecutable</key><string>Prefresh</string>
 	<key>CFBundleIconFile</key><string>AppIcon</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
 	<key>CFBundleShortVersionString</key><string>1.0</string>
@@ -13,11 +13,11 @@
 	<key>LSMinimumSystemVersion</key><string>14.0</string>
 	<key>LSUIElement</key><true/>
 	<key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
-	<key>NSAppleEventsUsageDescription</key><string>Settings Refresh reads which page System Settings is showing, so it can reopen that same page after refreshing.</string>
+	<key>NSAppleEventsUsageDescription</key><string>Prefresh reads which page System Settings is showing, so it can reopen that same page after refreshing.</string>
 	<key>CFBundleURLTypes</key>
 	<array><dict>
-		<key>CFBundleURLName</key><string>com.kavanjoshi.SettingsRefresh</string>
-		<key>CFBundleURLSchemes</key><array><string>settingsrefresh</string></array>
+		<key>CFBundleURLName</key><string>com.kavanjoshi.Prefresh</string>
+		<key>CFBundleURLSchemes</key><array><string>prefresh</string></array>
 	</dict></array>
 	<key>NSHumanReadableCopyright</key><string>© 2026 Kavan Joshi</string>
 </dict>

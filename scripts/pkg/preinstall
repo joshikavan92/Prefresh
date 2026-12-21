@@ -1,9 +1,16 @@
 #!/bin/zsh
-# Stop the running copy so the new version replaces it cleanly.
+# Stop the running copy so the new version replaces it cleanly, and remove the
+# pre-rename "Settings Refresh" install (1.0/1.1) if present.
 user=$(stat -f%Su /dev/console)
-if [[ -n $user && $user != root && $user != loginwindow ]]; then
-  uid=$(id -u "$user")
-  launchctl bootout "gui/$uid/com.kavanjoshi.SettingsRefresh" 2>/dev/null
-fi
+uid=""
+[[ -n $user && $user != root && $user != loginwindow ]] && uid=$(id -u "$user")
+for label in com.kavanjoshi.Prefresh com.kavanjoshi.SettingsRefresh; do
+  [[ -n $uid ]] && launchctl bootout "gui/$uid/$label" 2>/dev/null
+done
+pkill -x Prefresh 2>/dev/null
 pkill -x SettingsRefresh 2>/dev/null
+rm -f /Library/LaunchAgents/com.kavanjoshi.SettingsRefresh.plist
+rm -rf "/Applications/Settings Refresh.app"
+[[ -L /usr/local/bin/settings-refresh ]] && rm -f /usr/local/bin/settings-refresh
+pkgutil --forget com.kavanjoshi.SettingsRefresh.pkg >/dev/null 2>&1
 exit 0

@@ -1,11 +1,11 @@
 #!/bin/zsh
-# settings-refresh: refresh System Settings via Settings Refresh.app.
+# prefresh: refresh System Settings via Prefresh.app.
 # Safe to run as root (Jamf policy, script, MDM command): it acts in the logged-in user's session.
 setopt err_return no_unset
 
 usage() {
   cat <<USAGE
-Usage: settings-refresh [--pane <pane id>] [--deep] [--if-open | --always]
+Usage: prefresh [--pane <pane id>] [--deep] [--if-open | --always]
 
   (no options)     Refresh System Settings, reopening the same pane.
                    As root this defaults to --if-open, so users never get Settings popped open.
@@ -25,24 +25,24 @@ while (( $# )); do
     --if-open) mode=ifopen; shift ;;
     --always) mode=always; shift ;;
     -h|--help) usage; exit 0 ;;
-    *) echo "settings-refresh: unknown option $1" >&2; usage >&2; exit 64 ;;
+    *) echo "prefresh: unknown option $1" >&2; usage >&2; exit 64 ;;
   esac
 done
 
 query=()
 if [[ -n $pane ]]; then
-  url="settingsrefresh://open/$pane"
+  url="prefresh://open/$pane"
   mode=always
 else
-  url="settingsrefresh://refresh"
+  url="prefresh://refresh"
   [[ -z $mode ]] && { (( EUID == 0 )) && mode=ifopen || mode=always }
   [[ $mode == ifopen ]] && query+=(ifRunning=1)
 fi
 [[ -n $deep ]] && query+=(deep=1)
 (( ${#query} )) && url+="?${(j:&:)query}"
 
-if [[ ! -d "/Applications/Settings Refresh.app" ]]; then
-  echo "settings-refresh: Settings Refresh.app is not installed in /Applications" >&2
+if [[ ! -d "/Applications/Prefresh.app" ]]; then
+  echo "prefresh: Prefresh.app is not installed in /Applications" >&2
   exit 69
 fi
 
