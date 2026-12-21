@@ -39,11 +39,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let host = NSHostingView(rootView: PopoverView().environmentObject(refresher)
                 .background(.regularMaterial))
             host.frame.size = host.fittingSize
-            let win = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+            final class KeyWindow: NSWindow { override var canBecomeKey: Bool { true } }
+            let win = KeyWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
             win.contentView = host
             win.isOpaque = false
             win.backgroundColor = .clear
-            win.orderFrontRegardless()
+            NSApp.setActivationPolicy(.accessory); NSApp.activate(ignoringOtherApps: true)
+            win.makeKeyAndOrderFront(nil)
             RunLoop.main.run(until: Date().addingTimeInterval(1.0))
             if let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
                 host.cacheDisplay(in: host.bounds, to: rep)
