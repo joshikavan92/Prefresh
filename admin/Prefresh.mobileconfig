@@ -14,9 +14,9 @@
 			<key>PayloadDisplayName</key>
 			<string>Prefresh preferences</string>
 			<key>PayloadIdentifier</key>
-			<string>com.kavanjoshi.Prefresh.prefs</string>
+			<string>com.joshikavan.Prefresh.prefs</string>
 			<key>PayloadType</key>
-			<string>com.kavanjoshi.Prefresh</string>
+			<string>com.joshikavan.Prefresh</string>
 			<key>PayloadUUID</key>
 			<string>1BB7BFD0-A7C4-4043-9854-244B7D33DB7A</string>
 			<key>PayloadVersion</key>
@@ -30,7 +30,7 @@
 			<key>PayloadDisplayName</key>
 			<string>Prefresh: Automation of System Settings</string>
 			<key>PayloadIdentifier</key>
-			<string>com.kavanjoshi.Prefresh.pppc</string>
+			<string>com.joshikavan.Prefresh.pppc</string>
 			<key>PayloadType</key>
 			<string>com.apple.TCC.configuration-profile-policy</string>
 			<key>PayloadUUID</key>
@@ -51,11 +51,11 @@
 						<key>Allowed</key>
 						<true/>
 						<key>CodeRequirement</key>
-						<string>identifier "com.kavanjoshi.Prefresh" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] /* exists */ and certificate leaf[field.1.2.840.113635.100.6.1.13] /* exists */ and certificate leaf[subject.OU] = L9GM633593</string>
+						<string>identifier "com.joshikavan.Prefresh" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] /* exists */ and certificate leaf[field.1.2.840.113635.100.6.1.13] /* exists */ and certificate leaf[subject.OU] = L9GM633593</string>
 						<key>Comment</key>
 						<string>Lets Prefresh read which pane is open so it can reopen it</string>
 						<key>Identifier</key>
-						<string>com.kavanjoshi.Prefresh</string>
+						<string>com.joshikavan.Prefresh</string>
 						<key>IdentifierType</key>
 						<string>bundleID</string>
 						<key>StaticCode</key>
@@ -68,7 +68,7 @@
 			<key>PayloadDisplayName</key>
 			<string>Prefresh: managed login item</string>
 			<key>PayloadIdentifier</key>
-			<string>com.kavanjoshi.Prefresh.loginitem</string>
+			<string>com.joshikavan.Prefresh.loginitem</string>
 			<key>PayloadType</key>
 			<string>com.apple.servicemanagement</string>
 			<key>PayloadUUID</key>
@@ -93,7 +93,7 @@
 	<key>PayloadDisplayName</key>
 	<string>Prefresh</string>
 	<key>PayloadIdentifier</key>
-	<string>com.kavanjoshi.Prefresh.profile</string>
+	<string>com.joshikavan.Prefresh.profile</string>
 	<key>PayloadOrganization</key>
 	<string>Prefresh</string>
 	<key>PayloadScope</key>

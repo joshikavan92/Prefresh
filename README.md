@@ -60,16 +60,16 @@ Upload `Prefresh-<version>.pkg` (Developer ID signed and notarized) to your MDM.
 | Path | |
 |---|---|
 | `/Applications/Prefresh.app` | the app (non-relocatable) |
-| `/Library/LaunchAgents/com.kavanjoshi.Prefresh.plist` | starts Prefresh at login for every user |
+| `/Library/LaunchAgents/com.joshikavan.Prefresh.plist` | starts Prefresh at login for every user |
 | `/usr/local/bin/prefresh` | command-line tool |
 
 Then scope **`admin/Prefresh.mobileconfig`**, a ready-made profile with three payloads:
 
-- **Preferences** for `com.kavanjoshi.Prefresh`: your defaults, locked if you like (users see a 🔒)
+- **Preferences** for `com.joshikavan.Prefresh`: your defaults, locked if you like (users see a 🔒)
 - **PPPC (Privacy Preferences Policy Control)**: pre-approves Automation of System Settings, so users never see a permission prompt
 - **Managed Login Items** (Team ID `L9GM633593`): Prefresh can't be switched off and users get no "background item added" alert
 
-Using Jamf Pro? Paste **`admin/com.kavanjoshi.Prefresh.json`** into *Application & Custom Settings → Custom Schema*
+Using Jamf Pro? Paste **`admin/com.joshikavan.Prefresh.json`** into *Application & Custom Settings → Custom Schema*
 for a point-and-click UI, and add **`admin/ExtensionAttribute-Prefresh-version.sh`** to report installed versions.
 
 ### Preferences
@@ -106,7 +106,7 @@ prefresh://open/com.apple.settings.PrivacySecurity.extension
 
 ### Logs
 ```sh
-log show --last 1h --info --predicate 'subsystem == "com.kavanjoshi.Prefresh"'
+log show --last 1h --info --predicate 'subsystem == "com.joshikavan.Prefresh"'
 ```
 
 <details>

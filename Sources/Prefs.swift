@@ -1,10 +1,10 @@
 import Foundation
 import os
 
-let log = Logger(subsystem: "com.kavanjoshi.Prefresh", category: "app")
+let log = Logger(subsystem: "com.joshikavan.Prefresh", category: "app")
 
 /// Preference keys. All of them can be set (and locked) with a configuration profile
-/// for the domain com.kavanjoshi.Prefresh; see admin/ in the repo.
+/// for the domain com.joshikavan.Prefresh; see admin/ in the repo.
 enum Pref: String, CaseIterable {
     case reopenSamePane = "ReopenSamePane"                 // Bool, default true
     case deepRefresh = "DeepRefresh"                       // Bool, default false
@@ -27,15 +27,19 @@ enum Pref: String, CaseIterable {
         UserDefaults.standard.register(defaults: defaults)
     }()
 
-    /// One-time copy of the user's choices from the pre-rename app (com.kavanjoshi.SettingsRefresh).
+    /// One-time copy of the user's choices from earlier identities of this app.
+    private static let legacyDomains = ["com.kavanjoshi.Prefresh", "com.kavanjoshi.SettingsRefresh"]
+
     private static func migrateFromSettingsRefresh() {
         let d = UserDefaults.standard
-        guard !d.bool(forKey: "MigratedFromSettingsRefresh"),
-              let old = UserDefaults(suiteName: "com.kavanjoshi.SettingsRefresh") else { return }
-        for key in Pref.allCases.map(\.rawValue) where d.object(forKey: key) == nil {
-            if let v = old.object(forKey: key) { d.set(v, forKey: key) }
+        guard !d.bool(forKey: "MigratedLegacyPrefs") else { return }
+        for domain in legacyDomains {
+            guard let old = UserDefaults(suiteName: domain) else { continue }
+            for key in Pref.allCases.map(\.rawValue) where d.object(forKey: key) == nil {
+                if let v = old.object(forKey: key) { d.set(v, forKey: key) }
+            }
         }
-        d.set(true, forKey: "MigratedFromSettingsRefresh")
+        d.set(true, forKey: "MigratedLegacyPrefs")
     }
 
     var isManaged: Bool { UserDefaults.standard.objectIsForced(forKey: rawValue) }

@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Builds the app, wraps it in a signed + notarized installer pkg: dist/Prefresh-<version>.pkg
-#   payload: /Applications/Prefresh.app, /Library/LaunchAgents/com.kavanjoshi.Prefresh.plist
+#   payload: /Applications/Prefresh.app, /Library/LaunchAgents/com.joshikavan.Prefresh.plist
 #   postinstall: /usr/local/bin/prefresh symlink, starts the app for the logged-in user
 # Notarization needs ~/.safepass/asc.env + the matching AuthKey .p8 (same as Luma). SKIP_NOTARIZE=1 to skip.
 set -euo pipefail
@@ -12,13 +12,13 @@ PKG="dist/Prefresh-$VERSION.pkg"
 ./build.sh
 rm -rf build/pkgroot && mkdir -p build/pkgroot/Applications build/pkgroot/Library/LaunchAgents dist
 ditto "build/Prefresh.app" "build/pkgroot/Applications/Prefresh.app"
-cp Resources/com.kavanjoshi.Prefresh.plist build/pkgroot/Library/LaunchAgents/
+cp Resources/com.joshikavan.Prefresh.plist build/pkgroot/Library/LaunchAgents/
 chmod 644 build/pkgroot/Library/LaunchAgents/*.plist
 
 pkgbuild --analyze --root build/pkgroot build/component.plist >/dev/null
 /usr/libexec/PlistBuddy -c "Add :0:BundleIsRelocatable bool false" build/component.plist
 pkgbuild --root build/pkgroot --component-plist build/component.plist --scripts scripts/pkg \
-  --identifier com.kavanjoshi.Prefresh.pkg --version "$VERSION" --install-location / \
+  --identifier com.joshikavan.Prefresh.pkg --version "$VERSION" --install-location / \
   --sign "$INSTALLER_ID" --timestamp "$PKG"
 
 if [[ -z "${SKIP_NOTARIZE:-}" ]]; then

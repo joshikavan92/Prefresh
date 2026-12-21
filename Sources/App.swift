@@ -142,7 +142,7 @@ struct PopoverView: View {
 
     /// Installed by the pkg: starts the app at login for every user.
     private static let systemAgentInstalled = FileManager.default.fileExists(
-        atPath: "/Library/LaunchAgents/com.kavanjoshi.Prefresh.plist")
+        atPath: "/Library/LaunchAgents/com.joshikavan.Prefresh.plist")
 
     private var anyManaged: Bool { Pref.allCases.contains { $0.isManaged } }
 

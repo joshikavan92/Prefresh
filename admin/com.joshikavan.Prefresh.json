@@ -1,6 +1,6 @@
 {
-  "title": "Prefresh (com.kavanjoshi.Prefresh)",
-  "description": "Preferences for Prefresh. Paste into Jamf Pro: Configuration Profiles > Application & Custom Settings > Jamf Repository / External Applications > Custom Schema, preference domain com.kavanjoshi.Prefresh.",
+  "title": "Prefresh (com.joshikavan.Prefresh)",
+  "description": "Preferences for Prefresh. Paste into Jamf Pro: Configuration Profiles > Application & Custom Settings > Jamf Repository / External Applications > Custom Schema, preference domain com.joshikavan.Prefresh.",
   "properties": {
     "AutoRefreshOnProfileChange": {
       "title": "Refresh when profiles change",
