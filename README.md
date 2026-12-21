@@ -13,6 +13,10 @@
   macOS 14+ · Apple silicon & Intel · Developer ID signed & notarized · MDM-configurable
 </p>
 
+<p align="center">
+  <a href="../../releases/latest"><b>⬇︎ Download the latest signed pkg</b></a>
+</p>
+
 ---
 
 ## Sound familiar?
